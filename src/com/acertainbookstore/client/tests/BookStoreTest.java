@@ -391,7 +391,7 @@ public class BookStoreTest {
 	}
 
 	/**
-	 * Test throws exception for none valid ISBN
+	 * Test throws exception if trying to rate invalid ISBN
 	 *
 	 * @throws BookStoreException
 	 *             the book store exception
@@ -403,7 +403,6 @@ public class BookStoreTest {
 		int invalid_isbn = 2;
 		BookRating rating = new BookRating(invalid_isbn, 5);
 		ratings.add(rating);
-		
 		try {
 			client.rateBooks(ratings);
 			fail();
@@ -437,7 +436,7 @@ public class BookStoreTest {
 	}
 
 	/**
-	 * Test request more than available books
+	 * Test that there is enough rated books to facilitate the number of rated books asked for
 	 *
 	 * @throws BookStoreException
 	 *             the book store exception
