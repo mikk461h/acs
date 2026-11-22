@@ -472,6 +472,24 @@ public class BookStoreTest {
 	}
 
 	/**
+	 * Test request zero number of books
+	 *
+	 * @throws BookStoreException
+	 *             the book store exception
+	 */
+	@Test
+	public void testSuccessIfCorrectlyStopsZeroNumberOfBooksRequested() throws BookStoreException {
+		addBooks(1, 1);
+
+		try {
+			List<Book> books = client.getTopRatedBooks(0);
+			fail();
+		} catch (BookStoreException ex) {
+			;
+		}
+	}
+
+	/**
 	 * Test can retrieve a rated book
 	 *
 	 * @throws BookStoreException
