@@ -16,6 +16,7 @@ import java.util.concurrent.*;
 
 import com.acertainbookstore.business.Book;
 import com.acertainbookstore.business.BookCopy;
+import com.acertainbookstore.business.BookEditorPick;
 import com.acertainbookstore.business.SingleLockConcurrentCertainBookStore;
 import com.acertainbookstore.business.ImmutableStockBook;
 import com.acertainbookstore.business.StockBook;
@@ -488,7 +489,7 @@ public class BookStoreTest {
     }
 
     @Test
-    public void testConcurrentBuyWithAddCopiesWithGetBooks() throws Exception {
+    public void testConcurrentBuyWithAddCopiesWithGetBooksByISBN() throws Exception {
         final int NUM_OPERATIONS = 10000;
         storeManager.removeAllBooks();
         Set<BookCopy> booksToAdd1 = new HashSet<>();
@@ -547,14 +548,117 @@ public class BookStoreTest {
         Thread c2 = new Thread(() -> {
             try {
                 for (int i = 0; i < NUM_OPERATIONS; i++) {
-                    List<StockBook> books = storeManager.getBooks();
+
+                    Set<Integer> booksToBuy4 = new HashSet<>();
+                    booksToBuy4.add(1);
+                    booksToBuy4.add(2);
+                    booksToBuy4.add(3);
+                    booksToBuy4.add(4);
+                    booksToBuy4.add(5);
+
+
+                    List<StockBook> books = storeManager.getBooksByISBN(booksToBuy4);
 
 
                     if (!(books.get(0).getNumCopies() == books.get(1).getNumCopies()
-                        && books.get(1).getNumCopies() == books.get(2).getNumCopies()
-                        && books.get(2).getNumCopies() == books.get(3).getNumCopies()
-                        && books.get(3).getNumCopies() == books.get(4).getNumCopies())) {
-						failed[0] = true;
+                            && books.get(1).getNumCopies() == books.get(2).getNumCopies()
+                            && books.get(2).getNumCopies() == books.get(3).getNumCopies()
+                            && books.get(3).getNumCopies() == books.get(4).getNumCopies())) {
+                            failed[0] = true;
+                    }
+                }
+                
+            } catch (Exception e) {
+                
+            }
+        });
+
+        c11.start();
+        c12.start();
+        c2.start();
+
+
+        // Wait for both clients to finish.
+        c11.join();
+        c12.join();
+        c2.join();
+        assertEquals(false,failed[0]);
+    }
+
+    @Test
+    public void testConcurrentEditorpicks() throws Exception {
+        final int NUM_OPERATIONS = 10000;
+        storeManager.removeAllBooks();
+        Set<BookCopy> booksToAdd1 = new HashSet<>();
+        addBooks(1,NUM_OPERATIONS);
+        addBooks(2,NUM_OPERATIONS);
+        addBooks(3,NUM_OPERATIONS);
+        addBooks(4,NUM_OPERATIONS);
+        storeManager.addCopies(booksToAdd1);
+
+        Set<BookEditorPick> booksToEditorpicks1 = new HashSet<>();
+        booksToEditorpicks1.add(new BookEditorPick(1,true));
+        booksToEditorpicks1.add(new BookEditorPick(2,true));
+        booksToEditorpicks1.add(new BookEditorPick(3,false));
+        booksToEditorpicks1.add(new BookEditorPick(4,false));
+        storeManager.updateEditorPicks(booksToEditorpicks1);
+
+        Set<BookEditorPick> booksToEditorpicks2 = new HashSet<>();
+        booksToEditorpicks2.add(new BookEditorPick(1,false));
+        booksToEditorpicks2.add(new BookEditorPick(2,false));
+        booksToEditorpicks2.add(new BookEditorPick(3,true));
+        booksToEditorpicks2.add(new BookEditorPick(4,true));
+
+
+
+        // C1: Buys one copy per operation.
+        Thread c11 = new Thread(() -> {
+            try {
+                
+                for (int i = 0; i < NUM_OPERATIONS; i++) {
+                    storeManager.updateEditorPicks(booksToEditorpicks1);
+
+                }
+                
+
+            } catch (Exception e) {
+                throw new AssertionError("Thread 1 failed");
+            }
+        });
+        // C1: Buys one copy per operation.
+        Thread c12 = new Thread(() -> {
+            try {
+                
+                for (int i = 0; i < NUM_OPERATIONS; i++) {
+                    storeManager.updateEditorPicks(booksToEditorpicks2);
+
+                }
+                
+
+            } catch (Exception e) {
+                throw new AssertionError("Thread 1 failed");
+            }
+        });
+		boolean[] failed = { false };
+        // C2: Adds one copy per operation.
+        Thread c2 = new Thread(() -> {
+            try {
+                for (int i = 0; i < NUM_OPERATIONS; i++) {
+                    List<Book> books = client.getEditorPicks(4);
+
+
+                    boolean stateA =
+                        books.size() == 2 &&
+                        books.stream().anyMatch(b -> b.getISBN() == 1) &&
+                        books.stream().anyMatch(b -> b.getISBN() == 2);
+
+                    boolean stateB =
+                        books.size() == 2 &&
+                        books.stream().anyMatch(b -> b.getISBN() == 3) &&
+                        books.stream().anyMatch(b -> b.getISBN() == 4);
+
+                    if (!(stateA || stateB)) {
+                        failed[0] = true;
                     }
                 }
             } catch (Exception e) {
