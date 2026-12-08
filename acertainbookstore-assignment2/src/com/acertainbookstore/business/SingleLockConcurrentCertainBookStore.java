@@ -99,12 +99,14 @@ public class SingleLockConcurrentCertainBookStore implements BookStore, StockMan
 	 * com.acertainbookstore.interfaces.StockManager#addBooks(java.util.Set)
 	 */
 	public void addBooks(Set<StockBook> bookSet) throws BookStoreException {
+        
+        if (bookSet == null) {
+            throw new BookStoreException(BookStoreConstants.NULL_INPUT);
+        }
+
+
         lock.writeLock().lock();
 		try {
-            if (bookSet == null) {
-                throw new BookStoreException(BookStoreConstants.NULL_INPUT);
-            }
-
             // Check if all are there
             for (StockBook book : bookSet) {
                 validate(book);
@@ -128,22 +130,22 @@ public class SingleLockConcurrentCertainBookStore implements BookStore, StockMan
 	 * com.acertainbookstore.interfaces.StockManager#addCopies(java.util.Set)
 	 */
 	public void addCopies(Set<BookCopy> bookCopiesSet) throws BookStoreException {
+        int isbn;
+        int numCopies;
+
+        if (bookCopiesSet == null) {
+            throw new BookStoreException(BookStoreConstants.NULL_INPUT);
+        }
+
 
         lock.writeLock().lock();
 		try {
-            int isbn;
-            int numCopies;
-
-            if (bookCopiesSet == null) {
-                throw new BookStoreException(BookStoreConstants.NULL_INPUT);
-            }
 
             for (BookCopy bookCopy : bookCopiesSet) {
                 validate(bookCopy);
             }
 
             BookStoreBook book;
-
             // Update the number of copies
             for (BookCopy bookCopy : bookCopiesSet) {
                 isbn = bookCopy.getISBN();
@@ -162,17 +164,18 @@ public class SingleLockConcurrentCertainBookStore implements BookStore, StockMan
 	 * @see com.acertainbookstore.interfaces.StockManager#getBooks()
 	 */
 	public List<StockBook> getBooks() {
-
+        Collection<BookStoreBook> bookMapValues;
         lock.readLock().lock();
 		try {
-            Collection<BookStoreBook> bookMapValues = bookMap.values();
-
+            bookMapValues = bookMap.values();
             return bookMapValues.stream()
                     .map(book -> book.immutableStockBook())
                     .collect(Collectors.toList());
+
         } finally {
             lock.readLock().unlock();
         }
+        
 	}
 
 	/*
@@ -183,20 +186,19 @@ public class SingleLockConcurrentCertainBookStore implements BookStore, StockMan
 	 * .Set)
 	 */
 	public void updateEditorPicks(Set<BookEditorPick> editorPicks) throws BookStoreException {
+        // Check that all ISBNs that we add/remove are there first.
+        if (editorPicks == null) {
+            throw new BookStoreException(BookStoreConstants.NULL_INPUT);
+        }
+
+        int isbnValue;
+
 
         lock.writeLock().lock();
 		try {
-            // Check that all ISBNs that we add/remove are there first.
-            if (editorPicks == null) {
-                throw new BookStoreException(BookStoreConstants.NULL_INPUT);
-            }
-
-            int isbnValue;
-
             for (BookEditorPick editorPickArg : editorPicks) {
                 validate(editorPickArg);
             }
-
             for (BookEditorPick editorPickArg : editorPicks) {
                 bookMap.get(editorPickArg.getISBN()).setEditorPick(editorPickArg.isEditorPick());
             }
@@ -211,19 +213,19 @@ public class SingleLockConcurrentCertainBookStore implements BookStore, StockMan
 	 * @see com.acertainbookstore.interfaces.BookStore#buyBooks(java.util.Set)
 	 */
 	public void buyBooks(Set<BookCopy> bookCopiesToBuy) throws BookStoreException {
+        if (bookCopiesToBuy == null) {
+            throw new BookStoreException(BookStoreConstants.NULL_INPUT);
+        }
+
+        // Check that all ISBNs that we buy are there first.
+        int isbn;
+        BookStoreBook book;
+        Boolean saleMiss = false;
+
+        Map<Integer, Integer> salesMisses = new HashMap<>();
 
         lock.writeLock().lock();
 		try {
-            if (bookCopiesToBuy == null) {
-                throw new BookStoreException(BookStoreConstants.NULL_INPUT);
-            }
-
-            // Check that all ISBNs that we buy are there first.
-            int isbn;
-            BookStoreBook book;
-            Boolean saleMiss = false;
-
-            Map<Integer, Integer> salesMisses = new HashMap<>();
 
             for (BookCopy bookCopyToBuy : bookCopiesToBuy) {
                 isbn = bookCopyToBuy.getISBN();
@@ -267,22 +269,21 @@ public class SingleLockConcurrentCertainBookStore implements BookStore, StockMan
 	 * Set)
 	 */
 	public List<StockBook> getBooksByISBN(Set<Integer> isbnSet) throws BookStoreException {
-        
-        lock.writeLock().lock();
-		try {
-            if (isbnSet == null) {
-                throw new BookStoreException(BookStoreConstants.NULL_INPUT);
-            }
+        if (isbnSet == null) {
+            throw new BookStoreException(BookStoreConstants.NULL_INPUT);
+        }
 
+
+        lock.readLock().lock();
+		try {
             for (Integer ISBN : isbnSet) {
                 validateISBNInStock(ISBN);
             }
-
             return isbnSet.stream()
                     .map(isbn -> bookMap.get(isbn).immutableStockBook())
                     .collect(Collectors.toList());
         } finally {
-            lock.writeLock().unlock();
+            lock.readLock().unlock();
         }
 	}
 
@@ -292,18 +293,17 @@ public class SingleLockConcurrentCertainBookStore implements BookStore, StockMan
 	 * @see com.acertainbookstore.interfaces.BookStore#getBooks(java.util.Set)
 	 */
 	public List<Book> getBooks(Set<Integer> isbnSet) throws BookStoreException {
+        if (isbnSet == null) {
+            throw new BookStoreException(BookStoreConstants.NULL_INPUT);
+        }
+
 
         lock.readLock().lock();
 		try {
-            if (isbnSet == null) {
-                throw new BookStoreException(BookStoreConstants.NULL_INPUT);
-            }
-
             // Check that all ISBNs that we rate are there to start with.
             for (Integer ISBN : isbnSet) {
                 validateISBNInStock(ISBN);
             }
-
             return isbnSet.stream()
                     .map(isbn -> bookMap.get(isbn).immutableBook())
                     .collect(Collectors.toList());
@@ -318,18 +318,16 @@ public class SingleLockConcurrentCertainBookStore implements BookStore, StockMan
 	 * @see com.acertainbookstore.interfaces.BookStore#getEditorPicks(int)
 	 */
 	public List<Book> getEditorPicks(int numBooks) throws BookStoreException {
-
+        if (numBooks < 0) {
+            throw new BookStoreException("numBooks = " + numBooks + ", but it must be positive");
+        }
+        List<BookStoreBook> listAllEditorPicks;
         lock.readLock().lock();
 		try {
-            if (numBooks < 0) {
-                throw new BookStoreException("numBooks = " + numBooks + ", but it must be positive");
-            }
-
-            List<BookStoreBook> listAllEditorPicks = bookMap.entrySet().stream()
+            listAllEditorPicks = bookMap.entrySet().stream()
                     .map(pair -> pair.getValue())
                     .filter(book -> book.isEditorPick())
                     .collect(Collectors.toList());
-
             // Find numBooks random indices of books that will be picked.
             Random rand = new Random();
             Set<Integer> tobePicked = new HashSet<>();
@@ -356,9 +354,11 @@ public class SingleLockConcurrentCertainBookStore implements BookStore, StockMan
             return tobePicked.stream()
                     .map(index -> listAllEditorPicks.get(index).immutableBook())
                     .collect(Collectors.toList());
+            
         } finally {
             lock.readLock().unlock();
         }
+        
 	}
 
 	/*
@@ -397,7 +397,13 @@ public class SingleLockConcurrentCertainBookStore implements BookStore, StockMan
 	 * @see com.acertainbookstore.interfaces.StockManager#removeAllBooks()
 	 */
 	public void removeAllBooks() throws BookStoreException {
-		bookMap.clear();
+		
+        lock.writeLock().lock();
+		try {
+            bookMap.clear();
+        } finally {
+            lock.writeLock().unlock();
+        }
 	}
 
 	/*
@@ -411,18 +417,24 @@ public class SingleLockConcurrentCertainBookStore implements BookStore, StockMan
 			throw new BookStoreException(BookStoreConstants.NULL_INPUT);
 		}
 
-		for (Integer ISBN : isbnSet) {
-			if (BookStoreUtility.isInvalidISBN(ISBN)) {
-				throw new BookStoreException(BookStoreConstants.ISBN + ISBN + BookStoreConstants.INVALID);
-			}
 
-			if (!bookMap.containsKey(ISBN)) {
-				throw new BookStoreException(BookStoreConstants.ISBN + ISBN + BookStoreConstants.NOT_AVAILABLE);
-			}
-		}
+        lock.writeLock().lock();
+		try {
+            for (Integer ISBN : isbnSet) {
+                if (BookStoreUtility.isInvalidISBN(ISBN)) {
+                    throw new BookStoreException(BookStoreConstants.ISBN + ISBN + BookStoreConstants.INVALID);
+                }
 
-		for (int isbn : isbnSet) {
-			bookMap.remove(isbn);
-		}
+                if (!bookMap.containsKey(ISBN)) {
+                    throw new BookStoreException(BookStoreConstants.ISBN + ISBN + BookStoreConstants.NOT_AVAILABLE);
+                }
+            }
+
+            for (int isbn : isbnSet) {
+                bookMap.remove(isbn);
+            }
+        } finally {
+            lock.writeLock().unlock();
+        }
 	}
 }
