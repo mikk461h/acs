@@ -12,6 +12,8 @@ import org.junit.Before;
 import org.junit.BeforeClass;
 import org.junit.Test;
 
+import java.util.concurrent.*;
+
 import com.acertainbookstore.business.Book;
 import com.acertainbookstore.business.BookCopy;
 import com.acertainbookstore.business.SingleLockConcurrentCertainBookStore;
@@ -362,6 +364,63 @@ public class BookStoreTest {
 		assertTrue(booksInStorePreTest.containsAll(booksInStorePostTest)
 				&& booksInStorePreTest.size() == booksInStorePostTest.size());
 	}
+
+
+    @Test
+    public void testConcurrentBuyAndAddCopies() throws Exception {
+        final int NUM_OPERATIONS = 10000;
+
+        Set<BookCopy> booksToAdd1 = new HashSet<>();
+        
+        booksToAdd1.add(new BookCopy(TEST_ISBN, NUM_OPERATIONS - NUM_COPIES));
+        storeManager.addCopies(booksToAdd1);
+
+
+
+
+        // C1: Buys one copy per operation.
+        Thread c1 = new Thread(() -> {
+            try {
+
+                for (int i = 0; i < NUM_OPERATIONS; i++) {
+                    Set<BookCopy> booksToBuy2 = new HashSet<>();
+                    booksToBuy2.add(new BookCopy(TEST_ISBN, 1));
+
+                    client.buyBooks(booksToBuy2);
+                }
+            } catch (Exception e) {
+            }
+        });
+
+        // C2: Adds one copy per operation.
+        Thread c2 = new Thread(() -> {
+            try {
+
+                for (int i = 0; i < NUM_OPERATIONS; i++) {
+                    Set<BookCopy> booksToAdd = new HashSet<>();
+                    booksToAdd.add(new BookCopy(TEST_ISBN, 1));
+                    storeManager.addCopies(booksToAdd);
+                }
+            } catch (Exception e) {
+            }
+        });
+
+        c1.start();
+        c2.start();
+
+
+        // Wait for both clients to finish.
+        c1.join();
+        c2.join();
+
+
+        // Verify that the final stock matches the initial stock.
+        List<StockBook> books = storeManager.getBooks();
+
+        assertEquals(1, books.size());
+        assertEquals(NUM_OPERATIONS, books.get(0).getNumCopies());
+    }
+
 
 	/**
 	 * Tear down after class.
