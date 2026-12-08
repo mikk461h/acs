@@ -12,6 +12,8 @@ import org.junit.Before;
 import org.junit.BeforeClass;
 import org.junit.Test;
 
+import java.util.concurrent.*;
+
 import com.acertainbookstore.business.Book;
 import com.acertainbookstore.business.BookCopy;
 import com.acertainbookstore.business.SingleLockConcurrentCertainBookStore;
@@ -362,6 +364,216 @@ public class BookStoreTest {
 		assertTrue(booksInStorePreTest.containsAll(booksInStorePostTest)
 				&& booksInStorePreTest.size() == booksInStorePostTest.size());
 	}
+
+
+    @Test
+    public void testConcurrentBuyAndAddCopies() throws Exception {
+        final int NUM_OPERATIONS = 10000;
+
+        Set<BookCopy> booksToAdd1 = new HashSet<>();
+        
+        booksToAdd1.add(new BookCopy(TEST_ISBN, NUM_OPERATIONS - NUM_COPIES));
+        storeManager.addCopies(booksToAdd1);
+
+
+
+
+        // C1: Buys one copy per operation.
+        Thread c1 = new Thread(() -> {
+            try {
+
+                for (int i = 0; i < NUM_OPERATIONS; i++) {
+                    Set<BookCopy> booksToBuy2 = new HashSet<>();
+                    booksToBuy2.add(new BookCopy(TEST_ISBN, 1));
+
+                    client.buyBooks(booksToBuy2);
+                }
+            } catch (Exception e) {
+            }
+        });
+
+        // C2: Adds one copy per operation.
+        Thread c2 = new Thread(() -> {
+            try {
+
+                for (int i = 0; i < NUM_OPERATIONS; i++) {
+                    Set<BookCopy> booksToAdd = new HashSet<>();
+                    booksToAdd.add(new BookCopy(TEST_ISBN, 1));
+                    storeManager.addCopies(booksToAdd);
+                }
+            } catch (Exception e) {
+            }
+        });
+
+        c1.start();
+        c2.start();
+
+
+        // Wait for both clients to finish.
+        c1.join();
+        c2.join();
+
+
+        // Verify that the final stock matches the initial stock.
+        List<StockBook> books = storeManager.getBooks();
+
+        assertEquals(1, books.size());
+        assertEquals(NUM_OPERATIONS, books.get(0).getNumCopies());
+    }
+
+    @Test
+    public void testConcurrentBuyAndAddCopiesTogetherWithGetBooks() throws Exception {
+        final int NUM_OPERATIONS = 10000;
+        storeManager.removeAllBooks();
+        Set<BookCopy> booksToAdd1 = new HashSet<>();
+        addBooks(1,NUM_OPERATIONS);
+        addBooks(2,NUM_OPERATIONS);
+        addBooks(3,NUM_OPERATIONS);
+        addBooks(4,NUM_OPERATIONS);
+        addBooks(5,NUM_OPERATIONS);
+        storeManager.addCopies(booksToAdd1);
+
+
+
+
+        // C1: Buys one copy per operation.
+        Thread c1 = new Thread(() -> {
+            try {
+                
+                for (int i = 0; i < NUM_OPERATIONS; i++) {
+                    Set<BookCopy> booksToBuy2 = new HashSet<>();
+                    booksToBuy2.add(new BookCopy(1, 1));
+                    booksToBuy2.add(new BookCopy(2, 1));
+                    booksToBuy2.add(new BookCopy(3, 1));
+                    booksToBuy2.add(new BookCopy(4, 1));
+                    booksToBuy2.add(new BookCopy(5, 1));
+
+                    client.buyBooks(booksToBuy2);
+                    storeManager.addCopies(booksToBuy2);
+                }
+                
+
+            } catch (Exception e) {
+                throw new AssertionError("Thread 1 failed");
+            }
+        });
+		boolean[] failed = { false };
+        // C2: Adds one copy per operation.
+        Thread c2 = new Thread(() -> {
+            try {
+                for (int i = 0; i < NUM_OPERATIONS; i++) {
+                    List<StockBook> books = storeManager.getBooks();
+
+
+                    if (!(books.get(0).getNumCopies() == books.get(1).getNumCopies()
+                        && books.get(1).getNumCopies() == books.get(2).getNumCopies()
+                        && books.get(2).getNumCopies() == books.get(3).getNumCopies()
+                        && books.get(3).getNumCopies() == books.get(4).getNumCopies())) {
+						failed[0] = true;
+                    }
+                }
+            } catch (Exception e) {
+                
+            }
+        });
+
+        c1.start();
+        c2.start();
+
+
+        // Wait for both clients to finish.
+        c1.join();
+        c2.join();
+        assertEquals(false,failed[0]);
+    }
+
+    @Test
+    public void testConcurrentBuyWithAddCopiesWithGetBooks() throws Exception {
+        final int NUM_OPERATIONS = 10000;
+        storeManager.removeAllBooks();
+        Set<BookCopy> booksToAdd1 = new HashSet<>();
+        addBooks(1,NUM_OPERATIONS);
+        addBooks(2,NUM_OPERATIONS);
+        addBooks(3,NUM_OPERATIONS);
+        addBooks(4,NUM_OPERATIONS);
+        addBooks(5,NUM_OPERATIONS);
+        storeManager.addCopies(booksToAdd1);
+
+
+
+
+        // C1: Buys one copy per operation.
+        Thread c11 = new Thread(() -> {
+            try {
+                
+                for (int i = 0; i < NUM_OPERATIONS; i++) {
+                    Set<BookCopy> booksToBuy2 = new HashSet<>();
+                    booksToBuy2.add(new BookCopy(1, 1));
+                    booksToBuy2.add(new BookCopy(2, 1));
+                    booksToBuy2.add(new BookCopy(3, 1));
+                    booksToBuy2.add(new BookCopy(4, 1));
+                    booksToBuy2.add(new BookCopy(5, 1));
+
+                    client.buyBooks(booksToBuy2);
+                }
+                
+
+            } catch (Exception e) {
+                throw new AssertionError("Thread 1 failed");
+            }
+        });
+        // C1: Buys one copy per operation.
+        Thread c12 = new Thread(() -> {
+            try {
+                
+                for (int i = 0; i < NUM_OPERATIONS; i++) {
+                    Set<BookCopy> booksToBuy3 = new HashSet<>();
+                    booksToBuy3.add(new BookCopy(1, 1));
+                    booksToBuy3.add(new BookCopy(2, 1));
+                    booksToBuy3.add(new BookCopy(3, 1));
+                    booksToBuy3.add(new BookCopy(4, 1));
+                    booksToBuy3.add(new BookCopy(5, 1));
+
+                    storeManager.addCopies(booksToBuy3);
+                }
+                
+
+            } catch (Exception e) {
+                throw new AssertionError("Thread 1 failed");
+            }
+        });
+		boolean[] failed = { false };
+        // C2: Adds one copy per operation.
+        Thread c2 = new Thread(() -> {
+            try {
+                for (int i = 0; i < NUM_OPERATIONS; i++) {
+                    List<StockBook> books = storeManager.getBooks();
+
+
+                    if (!(books.get(0).getNumCopies() == books.get(1).getNumCopies()
+                        && books.get(1).getNumCopies() == books.get(2).getNumCopies()
+                        && books.get(2).getNumCopies() == books.get(3).getNumCopies()
+                        && books.get(3).getNumCopies() == books.get(4).getNumCopies())) {
+						failed[0] = true;
+                    }
+                }
+            } catch (Exception e) {
+                
+            }
+        });
+
+        c11.start();
+        c12.start();
+        c2.start();
+
+
+        // Wait for both clients to finish.
+        c11.join();
+        c12.join();
+        c2.join();
+        assertEquals(false,failed[0]);
+    }
+
 
 	/**
 	 * Tear down after class.
