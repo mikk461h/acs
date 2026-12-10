@@ -376,10 +376,6 @@ public class BookStoreTest {
         booksToAdd1.add(new BookCopy(TEST_ISBN, NUM_OPERATIONS - NUM_COPIES));
         storeManager.addCopies(booksToAdd1);
 
-
-
-
-        // C1: Buys one copy per operation.
         Thread c1 = new Thread(() -> {
             try {
 
@@ -393,7 +389,6 @@ public class BookStoreTest {
             }
         });
 
-        // C2: Adds one copy per operation.
         Thread c2 = new Thread(() -> {
             try {
 
@@ -434,10 +429,6 @@ public class BookStoreTest {
         addBooks(5,NUM_OPERATIONS);
         storeManager.addCopies(booksToAdd1);
 
-
-
-
-        // C1: Buys one copy per operation.
         Thread c1 = new Thread(() -> {
             try {
                 
@@ -459,7 +450,6 @@ public class BookStoreTest {
             }
         });
 		boolean[] failed = { false };
-        // C2: Adds one copy per operation.
         Thread c2 = new Thread(() -> {
             try {
                 for (int i = 0; i < NUM_OPERATIONS; i++) {
@@ -482,7 +472,6 @@ public class BookStoreTest {
         c2.start();
 
 
-        // Wait for both clients to finish.
         c1.join();
         c2.join();
         assertEquals(false,failed[0]);
@@ -500,10 +489,6 @@ public class BookStoreTest {
         addBooks(5,NUM_OPERATIONS);
         storeManager.addCopies(booksToAdd1);
 
-
-
-
-        // C1: Buys one copy per operation.
         Thread c11 = new Thread(() -> {
             try {
                 
@@ -523,7 +508,6 @@ public class BookStoreTest {
                 throw new AssertionError("Thread 1 failed");
             }
         });
-        // C1: Buys one copy per operation.
         Thread c12 = new Thread(() -> {
             try {
                 
@@ -544,7 +528,6 @@ public class BookStoreTest {
             }
         });
 		boolean[] failed = { false };
-        // C2: Adds one copy per operation.
         Thread c2 = new Thread(() -> {
             try {
                 for (int i = 0; i < NUM_OPERATIONS; i++) {
@@ -576,9 +559,6 @@ public class BookStoreTest {
         c11.start();
         c12.start();
         c2.start();
-
-
-        // Wait for both clients to finish.
         c11.join();
         c12.join();
         c2.join();
@@ -609,9 +589,6 @@ public class BookStoreTest {
         booksToEditorpicks2.add(new BookEditorPick(3,true));
         booksToEditorpicks2.add(new BookEditorPick(4,true));
 
-
-
-        // C1: Buys one copy per operation.
         Thread c11 = new Thread(() -> {
             try {
                 
@@ -625,7 +602,6 @@ public class BookStoreTest {
                 throw new AssertionError("Thread 1 failed");
             }
         });
-        // C1: Buys one copy per operation.
         Thread c12 = new Thread(() -> {
             try {
                 
@@ -640,7 +616,6 @@ public class BookStoreTest {
             }
         });
 		boolean[] failed = { false };
-        // C2: Adds one copy per operation.
         Thread c2 = new Thread(() -> {
             try {
                 for (int i = 0; i < NUM_OPERATIONS; i++) {
@@ -669,9 +644,6 @@ public class BookStoreTest {
         c11.start();
         c12.start();
         c2.start();
-
-
-        // Wait for both clients to finish.
         c11.join();
         c12.join();
         c2.join();
