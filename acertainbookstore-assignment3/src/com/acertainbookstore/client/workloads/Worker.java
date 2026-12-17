@@ -7,6 +7,9 @@ import java.util.Random;
 import java.util.concurrent.Callable;
 
 import com.acertainbookstore.utils.BookStoreException;
+import com.acertainbookstore.client.workloads.BookSetGenerator;
+import java.util.*;
+import com.acertainbookstore.business.StockBook;
 
 /**
  * 
@@ -18,6 +21,7 @@ public class Worker implements Callable<WorkerRunResult> {
     private WorkloadConfiguration configuration = null;
     private int numSuccessfulFrequentBookStoreInteraction = 0;
     private int numTotalFrequentBookStoreInteraction = 0;
+	private BookSetGenerator bookSetGenerator = new BookSetGenerator();
 
     public Worker(WorkloadConfiguration config) {
 	configuration = config;
@@ -98,8 +102,25 @@ public class Worker implements Callable<WorkerRunResult> {
      * @throws BookStoreException
      */
     private void runRareStockManagerInteraction() throws BookStoreException {
-	// TODO: Add code for New Stock Acquisition Interaction
-    }
+		List<StockBook> books = configuration.getStockManager().getBooks();
+		Set<StockBook> randomBooks = bookSetGenerator.nextSetOfStockBooks(10);
+		
+		Set<Integer> existingISBNs = new HashSet<>();
+		
+		for (StockBook book : books) {
+			existingISBNs.add(book.getISBN());
+		}
+		
+		Set<StockBook> newBooks = new HashSet<>();
+
+		for (StockBook book : randomBooks) {
+			if (existingISBNs.add(book.getISBN())) {
+				newBooks.add(book);
+			}
+		}
+
+		configuration.getStockManager().addBooks(newBooks);
+	}
 
     /**
      * Runs the stock replenishment interaction
