@@ -40,7 +40,7 @@ public class BookSetGenerator {
 		Set<StockBook> returnStockBooks = new HashSet<>();
         for (int i=0; i<num; i++) {
             int randomISBN = new Random().nextInt(1000000);
-            int randomCopies = new Random().nextInt(10,100);
+            int randomCopies = new Random().nextInt(1,20);
             StockBook book = new ImmutableStockBook(randomISBN, "Test of Thrones", "George RR Testin'", (float) 10, randomCopies, 0, 0,
 				0, false);
             returnStockBooks.add(book);
