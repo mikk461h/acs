@@ -1,8 +1,7 @@
 package com.acertainbookstore.client.workloads;
 
-import java.util.Set;
-
 import com.acertainbookstore.business.StockBook;
+import java.util.*;
 
 /**
  * Helper class to generate stockbooks and isbns modelled similar to Random
@@ -21,7 +20,13 @@ public class BookSetGenerator {
 	 * @return
 	 */
 	public Set<Integer> sampleFromSetOfISBNs(Set<Integer> isbns, int num) {
-		return null;
+        List<Integer> isbnslist = new ArrayList<>(isbns);
+		Collections.shuffle(isbnslist);
+        Set<Integer> returnSet = new HashSet<>();
+        for (int i=0; i<num; i++) {
+            returnSet.add(isbnslist.get(i));
+        }
+        return(returnSet);
 	}
 
 	/**
