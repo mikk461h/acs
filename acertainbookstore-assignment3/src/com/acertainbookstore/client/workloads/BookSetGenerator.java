@@ -1,5 +1,6 @@
 package com.acertainbookstore.client.workloads;
 
+import com.acertainbookstore.business.ImmutableStockBook;
 import com.acertainbookstore.business.StockBook;
 import java.util.*;
 
@@ -36,7 +37,15 @@ public class BookSetGenerator {
 	 * @return
 	 */
 	public Set<StockBook> nextSetOfStockBooks(int num) {
-		return null;
+		Set<StockBook> returnStockBooks = new HashSet<>();
+        for (int i=0; i<num; i++) {
+            int randomISBN = new Random().nextInt(1000000);
+            int randomCopies = new Random().nextInt(10,100);
+            StockBook book = new ImmutableStockBook(randomISBN, "Test of Thrones", "George RR Testin'", (float) 10, randomCopies, 0, 0,
+				0, false);
+            returnStockBooks.add(book);
+        }
+        return(returnStockBooks);
 	}
 
 }
