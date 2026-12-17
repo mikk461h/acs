@@ -127,8 +127,16 @@ public class Worker implements Callable<WorkerRunResult> {
      * 
      * @throws BookStoreException
      */
-    private void runFrequentStockManagerInteraction() throws BookStoreException {
+    private void runFrequentStockManagerInteraction(int k) throws BookStoreException {
 	// TODO: Add code for Stock Replenishment Interaction
+		List<StockBook> books = configuration.getStockManager().getBooks();
+
+		books.sort(Comparator.comparingInt(book -> book.getNumCopies()));
+
+		for (i=0; i<k; i++ ) {
+			configuration.getStockManager.addCopies(configuration.getNumAddCopies());
+		}
+
     }
 
     /**
