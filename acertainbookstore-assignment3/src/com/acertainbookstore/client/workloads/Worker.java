@@ -7,7 +7,6 @@ import java.util.Random;
 import java.util.concurrent.Callable;
 
 import com.acertainbookstore.utils.BookStoreException;
-import com.acertainbookstore.client.workloads.BookSetGenerator;
 import java.util.*;
 import com.acertainbookstore.business.StockBook;
 
@@ -21,7 +20,6 @@ public class Worker implements Callable<WorkerRunResult> {
     private WorkloadConfiguration configuration = null;
     private int numSuccessfulFrequentBookStoreInteraction = 0;
     private int numTotalFrequentBookStoreInteraction = 0;
-	private BookSetGenerator bookSetGenerator = new BookSetGenerator();
 
     public Worker(WorkloadConfiguration config) {
 	configuration = config;
@@ -103,7 +101,7 @@ public class Worker implements Callable<WorkerRunResult> {
      */
     private void runRareStockManagerInteraction() throws BookStoreException {
 		List<StockBook> books = configuration.getStockManager().getBooks();
-		Set<StockBook> randomBooks = bookSetGenerator.nextSetOfStockBooks(10);
+		Set<StockBook> randomBooks = configuration.getBookSetGenerator().nextSetOfStockBooks(10);
 		
 		Set<Integer> existingISBNs = new HashSet<>();
 		
@@ -133,7 +131,7 @@ public class Worker implements Callable<WorkerRunResult> {
 
 		books.sort(Comparator.comparingInt(book -> book.getNumCopies()));
 
-		for (i=0; i<k; i++ ) {
+		for (int i=0; i<k; i++ ) {
 			configuration.getStockManager.addCopies(configuration.getNumAddCopies());
 		}
 
@@ -145,7 +143,23 @@ public class Worker implements Callable<WorkerRunResult> {
      * @throws BookStoreException
      */
     private void runFrequentBookStoreInteraction() throws BookStoreException {
-	// TODO: Add code for Customer Interaction
-    }
+		List<Book> editorPicks = configuration.getBookStore().getEditorPicks(configuration.getNumEditorPicksToGet());
+
+		Set<Integer> editorPicksISBNs = new HashSet<>();
+
+		for (Book book : editorPicks) {
+			editorPicksISBNs.add(book.getISBN());
+		}
+
+		Set<Integer> randomISBNs = configuration.getBookSetGenerator().sampleFromSetOfISBNs(editorPicksISBNs, 5);
+
+		Set<BookCopy> booksToBuy = new HashSet<>();
+
+		for (Integer isbn : randomISBNs) {
+			booksToBuy.add(new BookCopy(isbn, configuration.getNumBooksToBuy()));
+		}
+
+		configuration.getBookStore().buyBooks(booksToBuy);
+	}
 
 }
