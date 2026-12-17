@@ -151,12 +151,12 @@ public class Worker implements Callable<WorkerRunResult> {
 			editorPicksISBNs.add(book.getISBN());
 		}
 
-		Set<Integer> randomISBNs = configuration.getBookSetGenerator().sampleFromSetOfISBNs(editorPicksISBNs, 5);
+		Set<Integer> randomISBNs = configuration.getBookSetGenerator().sampleFromSetOfISBNs(editorPicksISBNs, getNumBooksToBuy());
 
 		Set<BookCopy> booksToBuy = new HashSet<>();
 
 		for (Integer isbn : randomISBNs) {
-			booksToBuy.add(new BookCopy(isbn, configuration.getNumBooksToBuy()));
+			booksToBuy.add(new BookCopy(isbn, configuration.getNumBookCopiesToBuy()));
 		}
 
 		configuration.getBookStore().buyBooks(booksToBuy);
